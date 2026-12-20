@@ -1,3 +1,12 @@
+# Selftask frontend
+
+- Repo này chứa giao diện Next.js App Router, React và Tailwind CSS. API nằm ở `../selftask-be` nếu đã clone cùng workspace. Kiểm tra `git status --short` trước khi sửa và giữ nguyên thay đổi của người dùng.
+- Dùng pnpm với `pnpm-lock.yaml`. Chạy `pnpm run dev` tại cổng 3000. Backend local chạy trên cổng 3001 theo quy ước workspace.
+- Bắt đầu từ route trong `app/`, layout chung ở `app/layout.tsx`, màu và theme ở `app/globals.css`. Giữ component riêng của route gần nơi dùng. Dùng Server Components mặc định, giới hạn `"use client"` ở phần cần tương tác hoặc API trình duyệt.
+- Khi gọi API, kiểm tra controller và test HTTP trong `../selftask-be/test/` nếu có. Xác nhận phương thức, đường dẫn, dữ liệu, trạng thái lỗi và cách làm mới dữ liệu sau khi ghi. Nếu thiếu contract, nêu giả định rõ ràng. Không đưa bí mật vào Client Components hoặc biến `NEXT_PUBLIC_*`.
+- Với thay đổi UI, thử luồng chính ở màn hình hẹp và rộng, thao tác bàn phím, trạng thái đang tải, rỗng và lỗi khi phù hợp. Nếu chưa thử được trên trình duyệt, ghi rõ phần còn thiếu.
+- Chạy `pnpm run check` (ESLint, tạo kiểu route và TypeScript). Chạy thêm `pnpm run build` khi đổi route, ranh giới server/client, cấu hình hoặc dependency. Hiện chưa có bộ test UI tự động.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

@@ -1,3 +1,11 @@
+# Selftask frontend
+
+Dùng Node.js và pnpm (đã thử với Node 26.15.0 và pnpm 12.30.1). Chạy `pnpm install --frozen-lockfile`, sau đó `pnpm run dev` để mở web ở [localhost:3000](http://localhost:3000). `pnpm run check` chạy ESLint và kiểm tra kiểu, bao gồm kiểu route do Next.js tạo. Dùng `pnpm run build` để kiểm tra bản production.
+
+Mở repo này trong Codex cho việc riêng frontend và xem [hướng dẫn cho agent](AGENTS.md). Nếu cần cả API, đặt `selftask-be/` cạnh `selftask-fe/`, làm theo phần thiết lập workspace trong `../selftask-be/README.md` và mở thư mục cha. API local dùng cổng 3001.
+
+## Tài liệu Next.js đi kèm
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
