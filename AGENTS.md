@@ -1,5 +1,6 @@
 # Selftask frontend
 
+- Nếu có repo backend bên cạnh, mở `../selftask-be/docs/README.md`, chọn tính năng liên quan rồi đối chiếu đúng route, component và API. Tra `implementation-history.md` trong cùng thư mục khi cần. Khi thay đổi hành vi, cập nhật tài liệu, trạng thái và lịch sử nếu phạm vi cho phép. Nếu chỉ làm trong repo frontend, ghi rõ thay đổi và kiểm chứng để đồng bộ tài liệu chung.
 - Repo này chứa giao diện Next.js App Router, React và Tailwind CSS. API nằm ở `../selftask-be` nếu đã clone cùng workspace. Kiểm tra `git status --short` trước khi sửa và giữ nguyên thay đổi của người dùng.
 - Dùng pnpm với `pnpm-lock.yaml`. Chạy `pnpm run dev` tại cổng 3000. Backend local chạy trên cổng 3001 theo quy ước workspace.
 - Bắt đầu từ route trong `app/`, layout chung ở `app/layout.tsx`, màu và theme ở `app/globals.css`. Giữ component riêng của route gần nơi dùng. Dùng Server Components mặc định, giới hạn `"use client"` ở phần cần tương tác hoặc API trình duyệt.
