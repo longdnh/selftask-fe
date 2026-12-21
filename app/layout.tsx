@@ -1,3 +1,5 @@
+import Image from "next/image";
+import Link from "next/link";
 import type { Metadata } from "next";
 import "@fontsource-variable/manrope";
 import "./globals.css";
@@ -11,7 +13,21 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi">
-      <body>{children}</body>
+      <body>
+        <header>
+          <div className="wrap bar">
+            <div className="brand">
+              <Image src="/selftask.svg" width={36} height={36} alt="" />
+              Selftask
+            </div>
+            <nav className="site-nav">
+              <Link href="/">Mục tiêu</Link>
+              <Link href="/planner">Lịch tháng</Link>
+            </nav>
+          </div>
+        </header>
+        {children}
+      </body>
     </html>
   );
 }

@@ -473,3 +473,13 @@ body:has(.goal-dialog[open]) {
     padding: 6px 10px;
   }
 }
+.site-nav {
+  display: flex;
+  gap: clamp(12px, 3vw, 30px);
+  color: var(--green);
+  font-weight: 750;
+  font-size: clamp(13px, 2vw, 15px);
+}
+.site-nav a:hover {
+  text-decoration: underline;
+}

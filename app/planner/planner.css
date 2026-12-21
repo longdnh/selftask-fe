@@ -1,0 +1,194 @@
+.plan-board {
+  grid-template-rows: auto 1fr;
+  gap: 24px;
+}
+.month-head,
+.legend,
+.session,
+.edit-buttons,
+.quota {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.month-head {
+  margin-bottom: 18px;
+}
+.month-head button:not(.action) {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 36px;
+  font-size: 24px;
+}
+.month-head .action {
+  margin-left: auto;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: hidden;
+  background: #f0f4f1;
+  gap: 1px;
+}
+.calendar b {
+  text-align: center;
+  padding: 13px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.calendar button {
+  display: block;
+  text-align: left;
+  align-content: start;
+  padding: 7px;
+  background: white;
+  min-height: 94px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.calendar button:hover,
+.calendar button[aria-pressed="true"] {
+  background: #eef9f4;
+  box-shadow: inset 0 0 0 2px var(--green);
+  border-radius: 9px;
+}
+.calendar button:focus-visible {
+  outline-offset: -3px;
+}
+.calendar span {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+}
+.calendar [aria-current="date"] span {
+  background: var(--green);
+  color: white;
+  border-radius: 50%;
+}
+.calendar em,
+.legend span,
+.session small {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 6px;
+  font-style: normal;
+  padding: 2px 6px;
+  font-size: 12px;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.committed {
+  background: #d8f2e6;
+  color: #105844;
+}
+.flexible {
+  background: #edeaff;
+  color: #504399;
+}
+.legend {
+  margin-top: 10px;
+}
+.schedule {
+  grid-column: 2;
+  grid-row: 1/3;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.schedule form,
+.quota,
+.session {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.schedule h3 {
+  margin-bottom: 16px;
+  font-size: 18px;
+}
+.session,
+.edit-buttons,
+.quota {
+  justify-content: space-between;
+}
+.session button {
+  flex: none;
+}
+.levels {
+  display: flex;
+  padding: 4px;
+  background: #eff3f1;
+  border-radius: 12px;
+}
+.levels button {
+  flex: 1;
+  padding: 8px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.levels button[aria-pressed="true"] {
+  background: white;
+  color: var(--green);
+  box-shadow: 0 1px 4px #193d3620;
+}
+.preview {
+  background: #f5f8f6;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.preview > div {
+  margin-top: 6px;
+}
+.shortage {
+  display: block;
+  color: #96540c;
+  font-size: 13px;
+}
+.allocation {
+  overflow-wrap: anywhere;
+}
+.quota {
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.edit-buttons button + button {
+  color: #9a3725;
+}
+@media (max-width: 900px) {
+  .calendar button {
+    min-height: 64px;
+    padding: 4px;
+  }
+  .calendar em {
+    display: inline-block;
+    font-size: 0;
+    width: 7px;
+    height: 7px;
+    margin: 3px 1px;
+    background: currentColor;
+  }
+  .calendar span {
+    display: grid;
+  }
+}
+@media (max-width: 720px) {
+  .plan-board {
+    flex-direction: column;
+  }
+  .month-head {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .month-head h2 {
+    font-size: 17px;
+  }
+  .calendar button {
+    min-height: 52px;
+  }
+}

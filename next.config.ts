@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   async rewrites() {
     const backend = process.env.API_ORIGIN ?? "http://127.0.0.1:3001";
-    return ["goals/:path*", "categories"].map((route) => ({
+    return ["goals/:path*", "categories", "activities/:path*"].map((route) => ({
       source: `/api/${route}`,
       destination: `${backend}/${route}`,
     }));
