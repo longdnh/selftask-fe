@@ -1,73 +1,17 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 
-type Goal = {
-  id: string;
-  name: string;
-  targetSessions: number | null;
-  archived: boolean;
-};
-type Activity = {
-  id: string;
-  goalId: string;
-  scheduledOn: string;
-  commitment: string;
-  checkedAt: string | null;
-};
-type Month = {
-  goals: Goal[];
-  activities: Activity[];
-  month: string;
-  today: string;
-};
-const api = "/api/activities";
-const label = (date: string) => date.split("-").reverse().join("/");
-const level = (value: string) =>
-  value === "committed" ? "Cam kết" : "Linh hoạt";
-
-function useMonth(month: string, enabled = true) {
-  const [data, setData] = useState<Month>();
-  const [failed, setFailed] = useState(false);
-  const [attempt, retry] = useState(0);
-  useEffect(() => {
-    if (!enabled) return;
-    const controller = new AbortController();
-    async function read() {
-      try {
-        const res = await fetch(api + (month ? "?month=" + month : ""), {
-          cache: "no-store",
-          signal: AbortSignal.any([
-            controller.signal,
-            AbortSignal.timeout(10000),
-          ]),
-        });
-        if (!res.ok) throw Error();
-        const plan: Month = await res.json();
-        if (!controller.signal.aborted) setData(plan);
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
-      }
-    }
-    void read();
-    return () => controller.abort();
-  }, [attempt, month, enabled]);
-  const loading = failed ? (
-    <button
-      className="action"
-      onClick={() => {
-        setFailed(false);
-        retry((a) => a + 1);
-      }}
-    >
-      Thử tải lại lịch
-    </button>
-  ) : (
-    <p role="status">Đang tải lịch…</p>
-  );
-  return { data: !month || data?.month === month ? data : undefined, loading };
-}
-
+import {
+  type Goal,
+  type Activity,
+  type Month,
+  api,
+  label,
+  level,
+  useMonth,
+  CompletionButton,
+} from "../activities";
 export default function Planner() {
   const [view, setView] = useState({ date: "", revision: 0 });
   return (
@@ -86,7 +30,7 @@ function Calendar({
   date: string;
   navigate: (date: string) => void;
 }) {
-  const { data, loading } = useMonth(date.slice(0, 7));
+  const { data, loading, update } = useMonth(date.slice(0, 7));
   const [picked, pick] = useState("");
   const [editing, edit] = useState<Activity | null>(null);
   const [saving, busy] = useState(false);
@@ -159,6 +103,7 @@ function Calendar({
                 <span>{i + 1}</span>
                 {list.slice(0, 2).map((a) => (
                   <em key={a.id} className={a.commitment}>
+                    {a.checkedAt ? "✓ " : ""}
                     {find(a.goalId)?.name}
                   </em>
                 ))}
@@ -184,7 +129,24 @@ function Calendar({
                 {find(a.goalId)?.archived && " (đã lưu trữ)"}
                 <br />
                 <small className={a.commitment}>{level(a.commitment)}</small>
+                {a.checkedAt ? (
+                  <strong>Đã hoàn thành</strong>
+                ) : (
+                  day < today && (
+                    <span>
+                      {a.commitment === "committed" ? "Đã lỡ" : "Đã bỏ qua"}
+                    </span>
+                  )
+                )}
               </div>
+              {day < today && (
+                <CompletionButton activity={a} update={update} late />
+              )}
+              {day === today && a.checkedAt && (
+                <Link className="action" href="/today">
+                  Hôm nay
+                </Link>
+              )}
               {day >= today && !a.checkedAt && (
                 <button
                   className="action"
@@ -198,7 +160,7 @@ function Calendar({
           ))
         )}
         {day < today ? (
-          <p>Ngày đã qua, chỉ xem lịch.</p>
+          <p>Chỉ ghi nhận nếu bạn đã thực hiện vào ngày này.</p>
         ) : active.length || editing ? (
           <Editor
             key={day + (editing?.id ?? "")}
@@ -223,7 +185,17 @@ function Calendar({
                 {g.name}
                 {g.archived ? " (đã lưu trữ)" : ""}
               </strong>
-              <Totals rows={activities} goal={g} />
+              <div>
+                <Totals rows={activities} goal={g} />
+                <strong>
+                  Đã hoàn thành{" "}
+                  {
+                    activities.filter((a) => a.goalId === g.id && a.checkedAt)
+                      .length
+                  }{" "}
+                  buổi
+                </strong>
+              </div>
             </div>
           ))}
         {!activities.length && !active.length && (

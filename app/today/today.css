@@ -1,0 +1,77 @@
+.daily-board {
+  overflow-wrap: anywhere;
+}
+.daily-heading,
+.daily-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.daily-heading {
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.daily-item,
+.daily-summary {
+  padding: 22px;
+}
+.daily-summary {
+  background: var(--green);
+  color: white;
+}
+.daily-summary p,
+.daily-item span {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.daily-group h2 {
+  font-size: 17px;
+  margin: 24px 0 12px;
+}
+.daily-item h3 {
+  font-size: 19px;
+}
+.daily-item span {
+  color: var(--muted);
+}
+.daily-total {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.daily-total progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: var(--green);
+  margin-top: 8px;
+}
+@media (max-width: 720px) {
+  .daily-board {
+    flex-direction: column;
+  }
+  .daily-item,
+  .daily-summary {
+    padding: 17px;
+  }
+}
+.daily-total progress {
+  appearance: none;
+  border: 0;
+  background: #e4eee9;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.daily-total progress::-webkit-progress-bar {
+  background: #e4eee9;
+}
+.daily-total progress::-webkit-progress-value {
+  background: var(--green);
+  border-radius: 10px;
+}
+.daily-total progress::-moz-progress-bar {
+  background: var(--green);
+}

@@ -22,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
             <nav className="site-nav">
               <Link href="/">Mục tiêu</Link>
+              <Link href="/today">Hôm nay</Link>
               <Link href="/planner">Lịch tháng</Link>
             </nav>
           </div>

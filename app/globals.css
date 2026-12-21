@@ -483,3 +483,20 @@ body:has(.goal-dialog[open]) {
 .site-nav a:hover {
   text-decoration: underline;
 }
+.check-control [role="alert"] {
+  font-size: 14px;
+  color: #a33828;
+  margin-top: 6px;
+}
+@media (max-width: 480px) {
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 0;
+  }
+  .site-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
