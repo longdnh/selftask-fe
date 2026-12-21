@@ -4,6 +4,8 @@ Tài liệu chung nằm ở `../selftask-be/docs/README.md` khi hai repo đượ
 
 Dùng Node.js và pnpm (đã thử với Node 26.15.0 và pnpm 12.30.1). Chạy `pnpm install --frozen-lockfile`, sau đó `pnpm run dev` để mở web ở [localhost:3000](http://localhost:3000). `pnpm run check` chạy ESLint và kiểm tra kiểu, bao gồm kiểu route do Next.js tạo. Dùng `pnpm run build` để kiểm tra bản production.
 
+Trang chủ gọi `/api/goals` và `/api/categories` qua rewrite về `http://127.0.0.1:3001`. Từ workspace chạy `make dev` để mở cả hai app cùng database. Có thể thay địa chỉ backend qua `API_ORIGIN` trước khi chạy dev hoặc build.
+
 Mở repo này trong Codex cho việc riêng frontend và xem [hướng dẫn cho agent](AGENTS.md). Nếu cần cả API, đặt `selftask-be/` cạnh `selftask-fe/`, làm theo phần thiết lập workspace trong `../selftask-be/README.md` và mở thư mục cha. API local dùng cổng 3001.
 
 ## Tài liệu Next.js đi kèm

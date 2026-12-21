@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  devIndicators: false,
+  async rewrites() {
+    const backend = process.env.API_ORIGIN ?? "http://127.0.0.1:3001";
+    return ["goals", "categories"].map((route) => ({
+      source: `/api/${route}`,
+      destination: `${backend}/${route}`,
+    }));
+  },
   experimental: {
     agentFeedback: true,
   },
