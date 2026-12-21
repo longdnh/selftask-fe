@@ -4,6 +4,7 @@ export type Goal = {
   name: string;
   targetSessions: number | null;
   archived: boolean;
+  category: string | null;
 };
 export type Activity = {
   id: string;
@@ -41,7 +42,10 @@ export function useMonth(month: string, enabled = true) {
         });
         if (!res.ok) throw Error();
         const plan: Month = await res.json();
-        if (!controller.signal.aborted) setData(plan);
+        if (!controller.signal.aborted) {
+          setFailed(false);
+          setData(plan);
+        }
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       }
@@ -84,7 +88,10 @@ export function useMonth(month: string, enabled = true) {
   }, [data?.today, enabled]);
   return {
     update,
-    data: !failed && (!month || data?.month === month) ? data : undefined,
+    data:
+      !failed && data?.month === (month || data?.today.slice(0, 7))
+        ? data
+        : undefined,
     loading,
   };
 }

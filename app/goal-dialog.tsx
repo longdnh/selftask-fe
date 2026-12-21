@@ -10,16 +10,17 @@ import {
 } from "./goals-api";
 
 export type Action = "edit" | "progress" | "archive" | "restore";
+export type Selection =
+  { action: "create"; goal?: undefined } | { goal: Goal; action: Action };
 const titles = {
+  create: "Mục tiêu mới",
   edit: "Chỉnh sửa mục tiêu",
   progress: "Kết quả",
   archive: "Lưu trữ mục tiêu?",
   restore: "Khôi phục mục tiêu?",
 };
 
-type Props = {
-  goal: Goal;
-  action: Action;
+type Props = Selection & {
   archived: boolean;
   categories: Category[];
   onClose: () => void;
@@ -40,9 +41,10 @@ export function GoalDialog({
   useEffect(() => {
     const el = dialog.current!;
     el.showModal();
+    el.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
     return () => el.close();
   }, []);
-  async function toggleArchive() {
+  async function toggleArchive(goal: Goal) {
     setSaving(true);
     setError("");
     try {
@@ -73,7 +75,7 @@ export function GoalDialog({
           ×
         </button>
       </div>
-      {action === "edit" ? (
+      {action === "edit" || action === "create" ? (
         <GoalForm
           onSaving={setSaving}
           goal={goal}
@@ -103,7 +105,7 @@ export function GoalDialog({
             <button
               className="primary"
               disabled={saving}
-              onClick={toggleArchive}
+              onClick={() => toggleArchive(goal)}
             >
               {archived ? "Khôi phục" : "Lưu trữ"}
             </button>
@@ -125,7 +127,8 @@ function Progress({
   archived,
   onSaved,
   onSaving,
-}: Pick<Props, "goal" | "archived" | "onSaved"> & {
+}: Pick<Props, "archived" | "onSaved"> & {
+  goal: Goal;
   onSaving: (saving: boolean) => void;
 }) {
   const url = "/api/goals/" + goal.id + "/progress";
@@ -175,12 +178,18 @@ function Progress({
       <p className="metric-intro">
         <strong>{goal.name}</strong>
         {goal.targetValue !== null && (
-          <span>Đích {formatValue(goal.targetValue, goal.unit)}</span>
+          <span>
+            Kết quả mong muốn {formatValue(goal.targetValue, goal.unit)}
+          </span>
         )}
       </p>
       {!archived && (
         <form onSubmit={add}>
           <fieldset disabled={saving}>
+            <p className="form-help">
+              Chỉ ghi khi có số đo mới, ví dụ điểm thi thử. Số buổi được tính
+              khi bạn đánh dấu hoàn thành.
+            </p>
             <label>
               Kết quả mới{goal.unit ? " (" + goal.unit + ")" : ""}
               <input

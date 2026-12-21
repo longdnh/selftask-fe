@@ -4,27 +4,19 @@ import { save, type Category, type Goal } from "./goals-api";
 type Props = {
   categories: Category[];
   goal?: Goal;
-  ready?: boolean;
   onSaving?: (saving: boolean) => void;
   onSaved: (goal: Goal) => void;
 };
 
-export function GoalForm({
-  categories,
-  goal,
-  ready = true,
-  onSaving,
-  onSaved,
-}: Props) {
+export function GoalForm({ categories, goal, onSaving, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const pending = useRef<{ draft: string; id: string } | null>(null);
   const fixedUnit = Boolean(goal?.unit && goal.currentValue !== null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!ready || saving) return;
+    if (saving) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     const text = (key: string) => String(fields.get(key) ?? "").trim() || null;
@@ -38,7 +30,6 @@ export function GoalForm({
       targetValue: numeric("targetValue"),
       unit: text("unit"),
     };
-    setNotice("");
     if (!data.name) {
       setError("Nhập tên mục tiêu để tiếp tục.");
       form.querySelector("input")?.focus();
@@ -76,7 +67,6 @@ export function GoalForm({
         pending.current = null;
         form.reset();
         onSaved(created);
-        setNotice("Đã thêm mục tiêu.");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể lưu mục tiêu.");
@@ -88,14 +78,12 @@ export function GoalForm({
 
   return (
     <form
-      className={goal ? "editor edit-form" : "panel editor"}
+      className="editor edit-form"
       onSubmit={submit}
       onChange={() => {
-        setNotice("");
         setError("");
       }}
     >
-      {!goal && <h2>Mục tiêu mới</h2>}
       <fieldset disabled={saving}>
         <label>
           Tên mục tiêu
@@ -126,10 +114,10 @@ export function GoalForm({
           }}
         >
           <summary>
-            Chỉ tiêu và thời hạn <small>Tùy chọn</small>
+            Số buổi và thời hạn <small>Tùy chọn</small>
           </summary>
           <label>
-            Số buổi tháng này
+            Số buổi muốn làm tháng này
             <input
               name="targetSessions"
               type="number"
@@ -138,15 +126,47 @@ export function GoalForm({
               max="2147483647"
             />
           </label>
+          <p className="form-help">
+            Chưa biết đặt bao nhiêu? Cứ để trống và theo dõi hai tuần. Nếu duy
+            trì được 2 buổi mỗi tuần, bạn có thể thử 8 buổi cho tháng sau.
+          </p>
+          <label>
+            Hạn hoàn thành
+            <input
+              name="deadline"
+              type="date"
+              defaultValue={goal?.deadline ?? ""}
+              max="9999-12-31"
+            />
+          </label>
+        </details>
+        <details
+          open={!!goal && (goal.targetValue !== null || !!goal.unit)}
+          onInvalidCapture={(e) => {
+            e.currentTarget.open = true;
+          }}
+        >
+          <summary>
+            Kết quả đo được <small>Tùy chọn</small>
+          </summary>
+          <p className="form-help">
+            Ví dụ, bạn muốn đạt IELTS 7.0 nhưng chưa thi thử. Bạn có thể chỉ
+            nhập 7 ở ô mong muốn. Số buổi được tính riêng.
+          </p>
           <div className={goal ? "" : "pair"}>
             {!goal && (
               <label>
-                Hiện tại
-                <input name="currentValue" type="number" step="any" />
+                Kết quả hiện tại
+                <input
+                  placeholder="Chưa đo"
+                  name="currentValue"
+                  type="number"
+                  step="any"
+                />
               </label>
             )}
             <label>
-              Đích cần đạt
+              Kết quả mong muốn
               <input
                 name="targetValue"
                 type="number"
@@ -168,23 +188,13 @@ export function GoalForm({
               <small>Đã có kết quả nên đơn vị được giữ cố định.</small>
             )}
           </label>
-          <label>
-            Hạn hoàn thành
-            <input
-              name="deadline"
-              type="date"
-              defaultValue={goal?.deadline ?? ""}
-              max="9999-12-31"
-            />
-          </label>
         </details>
         {error && <p role="alert">{error}</p>}
-        <button className="primary" disabled={!ready} type="submit">
+        <button className="primary" type="submit">
           {!goal && <span aria-hidden>＋</span>}
           {saving ? "Đang lưu…" : goal ? "Lưu thay đổi" : "Thêm mục tiêu"}
         </button>
       </fieldset>
-      <p role="status">{notice}</p>
     </form>
   );
 }

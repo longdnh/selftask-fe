@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import {
@@ -13,7 +14,14 @@ import {
   CompletionButton,
 } from "../activities";
 export default function Planner() {
-  const [view, setView] = useState({ date: "", revision: 0 });
+  const month = useSearchParams().get("month") ?? "";
+  const initial = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month)
+    ? month + "-01"
+    : "";
+  return <MonthView key={initial} initial={initial} />;
+}
+function MonthView({ initial }: { initial: string }) {
+  const [view, setView] = useState({ date: initial, revision: 0 });
   return (
     <Calendar
       key={view.revision}
@@ -36,7 +44,7 @@ function Calendar({
   const [saving, busy] = useState(false);
   if (!data) return loading;
   const { today, month, activities, goals } = data;
-  const day = picked || date || today;
+  const day = (picked.startsWith(month) && picked) || date || today;
   const start = new Date(month + "-01T00:00:00Z");
   function shift(n: number) {
     const d = new Date(start);
@@ -181,10 +189,22 @@ function Calendar({
           )
           .map((g) => (
             <div className="quota" key={g.id}>
-              <strong>
-                {g.name}
-                {g.archived ? " (đã lưu trữ)" : ""}
-              </strong>
+              <div>
+                <strong>
+                  {g.name}
+                  {g.archived ? " (đã lưu trữ)" : ""}
+                </strong>
+                {!g.archived && month >= today.slice(0, 7) && (
+                  <Target
+                    key={month}
+                    goal={g}
+                    month={month}
+                    saving={saving}
+                    busy={busy}
+                    saved={() => navigate(day)}
+                  />
+                )}
+              </div>
               <div>
                 <Totals rows={activities} goal={g} />
                 <strong>
@@ -240,7 +260,17 @@ function Editor({ day, data, editing, navigate, cancel, saving, busy }: Props) {
   const [commitment, choose] = useState(editing?.commitment ?? "committed");
   const [error, fail] = useState("");
   const [remove, deleting] = useState(false);
-  const [pending, setPending] = useState<{ id: string; body: string }>();
+  const [weekly, repeat] = useState(false);
+  const [pending, setPending] = useState<{ ids: string[]; body: string }>();
+  const weeklyDates = [day];
+  for (let i = 1; i <= 4; i++) {
+    const date = new Date(Date.parse(day) + i * 7 * 86400000)
+      .toISOString()
+      .slice(0, 10);
+    if (!date.startsWith(data.month)) break;
+    weeklyDates.push(date);
+  }
+  const dates = weekly && !editing ? weeklyDates : [scheduledOn];
   const month = scheduledOn.slice(0, 7);
   const valid = scheduledOn >= data.today && scheduledOn.length === 10;
   const crossing = !remove && valid && month !== data.month;
@@ -260,18 +290,28 @@ function Editor({ day, data, editing, navigate, cancel, saving, busy }: Props) {
     fail("");
     try {
       const body = JSON.stringify({ goalId, scheduledOn, commitment });
-      const id =
-        editing?.id ??
-        (pending?.body === body ? pending.id : crypto.randomUUID());
-      setPending({ id, body });
-      const res = await fetch(api + (editing ? "/" + id : ""), {
+      const key = body + dates.length;
+      const ids =
+        pending?.body === key
+          ? pending.ids
+          : dates.map(() => crypto.randomUUID());
+      const [id, ...repeatIds] = ids;
+      setPending({ ids, body: key });
+      const path = editing ? "/" + editing.id : weekly ? "/weekly" : "";
+      const res = await fetch(api + path, {
         method: remove ? "DELETE" : editing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: remove
           ? undefined
           : editing
             ? body
-            : JSON.stringify({ id, goalId, scheduledOn, commitment }),
+            : JSON.stringify({
+                id,
+                goalId,
+                scheduledOn,
+                commitment,
+                repeatIds: weekly ? repeatIds : undefined,
+              }),
         signal: AbortSignal.timeout(10000),
       });
       if (res.ok || (remove && res.status === 404))
@@ -347,6 +387,16 @@ function Editor({ day, data, editing, navigate, cancel, saving, busy }: Props) {
                 </button>
               ))}
             </div>
+            {!editing && weeklyDates.length > 1 && (
+              <label className="repeat-week">
+                <input
+                  type="checkbox"
+                  checked={weekly}
+                  onChange={(e) => repeat(e.target.checked)}
+                />
+                Lặp hằng tuần đến hết tháng
+              </label>
+            )}
             {!valid && <p role="alert">Chọn hôm nay hoặc ngày sau.</p>}
           </>
         )}
@@ -354,12 +404,22 @@ function Editor({ day, data, editing, navigate, cancel, saving, busy }: Props) {
         {ready && (
           <div className="preview" aria-live="polite">
             <strong>Sau khi lưu</strong>
+            {weekly && (
+              <p>
+                {dates.length} buổi · Ngày{" "}
+                {dates.map((d) => d.slice(-2)).join(", ")}
+              </p>
+            )}
             {[
               data,
               ...(crossing && destination.data ? [destination.data] : []),
             ].map((plan) => {
               const rows = plan.activities.filter((a) => a.id !== editing?.id);
-              if (!remove && month === plan.month) rows.push(draft);
+              const duplicates = dates.filter((d) =>
+                rows.some((a) => a.goalId === goalId && a.scheduledOn === d),
+              );
+              if (!remove && month === plan.month)
+                rows.push(...dates.map((d) => ({ ...draft, scheduledOn: d })));
               return plan.goals
                 .filter(
                   (g) =>
@@ -372,6 +432,13 @@ function Editor({ day, data, editing, navigate, cancel, saving, busy }: Props) {
                       {g.name} · {label(plan.month)}
                     </b>
                     <Totals rows={rows} goal={g} />
+                    {!remove && g.id === goalId && duplicates.length > 0 && (
+                      <small className="shortage">
+                        Đã có cùng mục tiêu vào{" "}
+                        {duplicates.map(label).join(", ")}. Lưu sẽ xếp thêm
+                        buổi.
+                      </small>
+                    )}
                   </div>
                 ));
             })}
@@ -401,6 +468,90 @@ function Editor({ day, data, editing, navigate, cancel, saving, busy }: Props) {
               </button>
             )}
           </div>
+        )}
+      </fieldset>
+    </form>
+  );
+}
+
+function Target({
+  goal,
+  month,
+  saving,
+  busy,
+  saved,
+}: {
+  goal: Goal;
+  month: string;
+  saving: boolean;
+  busy: (value: boolean) => void;
+  saved: () => void;
+}) {
+  const [open, show] = useState(false);
+  const [error, fail] = useState(false);
+  if (!open)
+    return (
+      <button
+        className="target-edit"
+        disabled={saving}
+        onClick={() => show(true)}
+      >
+        {goal.targetSessions ? "Sửa chỉ tiêu" : "Đặt chỉ tiêu"}
+      </button>
+    );
+  return (
+    <form
+      className="target-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const value = new FormData(e.currentTarget).get("target");
+        busy(true);
+        fail(false);
+        try {
+          const res = await fetch(api + "/targets/" + goal.id, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              month,
+              targetSessions: value ? Number(value) : null,
+            }),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (res.ok) saved();
+          else fail(true);
+        } catch {
+          fail(true);
+        } finally {
+          busy(false);
+        }
+      }}
+    >
+      <fieldset disabled={saving}>
+        <label>
+          Số buổi tháng {label(month)}
+          <input
+            name="target"
+            type="number"
+            min="1"
+            max="2147483647"
+            defaultValue={goal.targetSessions ?? ""}
+            placeholder="Để trống để bỏ chỉ tiêu"
+          />
+        </label>
+        <div>
+          <button className="action">Lưu chỉ tiêu</button>{" "}
+          <button
+            type="button"
+            onClick={() => {
+              show(false);
+              fail(false);
+            }}
+          >
+            Hủy
+          </button>
+        </div>
+        {error && (
+          <p role="alert">Chưa lưu được. Hãy kiểm tra lịch và thử lại.</p>
         )}
       </fieldset>
     </form>

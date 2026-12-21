@@ -500,3 +500,92 @@ body:has(.goal-dialog[open]) {
     justify-content: space-between;
   }
 }
+.home-heading,
+.today-title,
+.home-today li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.home-heading {
+  margin: 40px 0 26px;
+}
+.home-heading h1 {
+  margin: 0;
+}
+.home-today {
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.today-title {
+  margin-bottom: 10px;
+}
+.home-today time,
+.home-today small,
+.home-today > p,
+.form-help {
+  font-size: 14px;
+  color: var(--muted);
+}
+.home-today small {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.home-today ul {
+  gap: 0;
+  margin-top: 14px;
+}
+.home-today li {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.home-today li > div:first-child {
+  flex: 1;
+  min-width: 105px;
+}
+.home-today button {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.home-today a {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--green);
+}
+.home-today a:hover {
+  text-decoration: underline;
+}
+.edit-form .form-help {
+  color: var(--muted);
+  font-size: 13px;
+}
+.edit-form .pair {
+  align-items: end;
+}
+@media (max-width: 720px) {
+  .home-heading {
+    margin: 20px 0 16px;
+  }
+  .home-heading h1 {
+    font-size: 22px;
+  }
+  .home-heading .primary {
+    font-size: 13px;
+    padding: 8px 10px;
+    gap: 3px;
+  }
+  .home-today {
+    padding: 16px;
+  }
+  .home-today li {
+    padding: 10px 0;
+  }
+  .home-board {
+    gap: 16px;
+  }
+}
