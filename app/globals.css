@@ -330,3 +330,146 @@ summary small {
     gap: 12px;
   }
 }
+
+.switcher,
+.card-actions,
+.dialog-title,
+.dialog-actions,
+.records li,
+.metric-intro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.switcher {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+  gap: 24px;
+}
+.switcher button {
+  padding: 6px 2px 13px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  border-bottom: 2px solid transparent;
+}
+.switcher button[aria-pressed="true"] {
+  color: var(--green);
+  border-color: var(--green);
+}
+.card-actions {
+  border-top: 1px solid var(--border);
+  margin-top: 18px;
+  padding-top: 10px;
+  color: var(--muted);
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+.card-actions button {
+  min-height: 36px;
+}
+.card-actions button:last-child {
+  margin-left: auto;
+}
+.card-actions button:hover,
+.action:hover,
+.switcher button:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+.action {
+  background: #edf6f1;
+  color: var(--green);
+  font-weight: 700;
+  border-radius: 9px;
+  padding: 7px 14px;
+}
+.feedback:not(:empty) {
+  color: var(--green);
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+.goal-dialog {
+  color: var(--ink);
+  width: min(445px, 94vw);
+  max-height: 90dvh;
+  padding: 26px;
+  margin: auto;
+  overflow-wrap: anywhere;
+  box-shadow: 0 15px 60px #0e271c21;
+}
+.goal-dialog::backdrop {
+  background: #11261f66;
+}
+body:has(.goal-dialog[open]) {
+  overflow: hidden;
+}
+.dialog-title {
+  margin-bottom: 20px;
+  justify-content: space-between;
+}
+.dialog-title button {
+  flex: none;
+  background: #f2f6f4;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+}
+.dialog-actions {
+  margin-top: 22px;
+  justify-content: flex-end;
+}
+.editor.edit-form {
+  padding: 0;
+}
+.edit-form fieldset,
+.edit-form details[open] {
+  gap: 12px;
+}
+.edit-form input:read-only {
+  color: var(--muted);
+  background: #f6f8f6;
+}
+.edit-form small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.goal-dialog [role="alert"] {
+  color: #a33828;
+  font-size: 14px;
+}
+.metric-intro {
+  justify-content: space-between;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.metric-intro span,
+.records time {
+  font-size: 14px;
+  color: var(--muted);
+}
+.goal-dialog h3 {
+  font-size: 16px;
+  margin: 24px 0 12px;
+}
+.records li {
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+  flex-wrap: wrap;
+}
+@media (max-width: 480px) {
+  .card-actions {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .goal-dialog {
+    padding: 18px;
+  }
+  .action {
+    padding: 6px 10px;
+  }
+}

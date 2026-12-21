@@ -1,30 +1,23 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import { GoalForm } from "./goal-form";
+import { GoalDialog, type Action } from "./goal-dialog";
+import { load, formatValue, type Category, type Goal } from "./goals-api";
 
-type Category = { id: string; name: string };
-type Goal = {
-  id: string;
-  name: string;
-  categoryId: string | null;
-  targetSessions: number | null;
-  currentValue: number | null;
-  targetValue: number | null;
-  unit: string | null;
-  deadline: string | null;
-};
-
-async function load<T>(path: string, signal: AbortSignal): Promise<T[]> {
-  const response = await fetch(path, { cache: "no-store", signal });
-  if (!response.ok) throw new Error("Không tải được dữ liệu");
-  return response.json();
-}
-
-function GoalCard({ goal, category }: { goal: Goal; category?: Category }) {
-  const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 12 });
-  const result = (n: number) =>
-    [number.format(n), goal.unit].filter(Boolean).join(" ");
+function GoalCard({
+  goal,
+  category,
+  archived,
+  open,
+}: {
+  goal: Goal;
+  category?: Category;
+  archived: boolean;
+  open: (action: Action) => void;
+}) {
+  const result = (n: number) => formatValue(n, goal.unit);
   const group = category?.name ?? "Chưa phân nhóm";
   return (
     <li className="panel goal">
@@ -46,6 +39,15 @@ function GoalCard({ goal, category }: { goal: Goal; category?: Category }) {
           <span>Hạn {goal.deadline.split("-").reverse().join("/")}</span>
         )}
       </div>
+      <div className="card-actions" role="group" aria-label={goal.name}>
+        <button className="action" onClick={() => open("progress")}>
+          {archived ? "Lịch sử kết quả" : "Kết quả"}
+        </button>
+        {!archived && <button onClick={() => open("edit")}>Chỉnh sửa</button>}
+        <button onClick={() => open(archived ? "restore" : "archive")}>
+          {archived ? "Khôi phục" : "Lưu trữ"}
+        </button>
+      </div>
     </li>
   );
 }
@@ -58,10 +60,12 @@ export function GoalBoard() {
     "loading",
   );
   const [attempt, setAttempt] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const pending = useRef<{ draft: string; id: string } | null>(null);
+  const [archivedGoals, setArchivedGoals] = useState<Goal[]>([]);
+  const [archived, setArchived] = useState(false);
+  const [dialog, setDialog] = useState<{ goal: Goal; action: Action } | null>(
+    null,
+  );
+  const [feedback, setFeedback] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,10 +76,12 @@ export function GoalBoard() {
     Promise.all([
       load<Goal>("/api/goals", signal),
       load<Category>("/api/categories", signal),
+      load<Goal>("/api/goals/archived", signal),
     ])
-      .then(([items, groups]) => {
+      .then(([items, groups, stored]) => {
         if (signal.aborted) return;
         setGoals(items);
+        setArchivedGoals(stored);
         setCategories(groups);
         setStatus("ready");
       })
@@ -85,70 +91,58 @@ export function GoalBoard() {
     return () => controller.abort();
   }, [attempt]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (saving || status !== "ready") return;
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    const text = (key: string) =>
-      String(fields.get(key) ?? "").trim() || undefined;
-    const numeric = (key: string) =>
-      text(key) === undefined ? undefined : Number(text(key));
-    const data = {
-      name: text("name"),
-      categoryId: text("categoryId"),
-      deadline: text("deadline"),
-      targetSessions: numeric("targetSessions"),
-      currentValue: numeric("currentValue"),
-      targetValue: numeric("targetValue"),
-      unit: text("unit"),
-    };
-    setNotice("");
-    if (!data.name) {
-      setError("Nhập tên mục tiêu để tiếp tục.");
-      form.querySelector("input")?.focus();
-      return;
-    }
-    setError("");
-    setSaving(true);
-    try {
-      const draft = JSON.stringify(data);
-      if (pending.current?.draft !== draft)
-        pending.current = { draft, id: crypto.randomUUID() };
-      const response = await fetch("/api/goals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, id: pending.current.id }),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!response.ok) {
-        setError(
-          response.status === 400
-            ? "Kiểm tra lại các thông tin đã nhập."
-            : "Chưa thể xác nhận lưu mục tiêu. Hãy thử lại.",
-        );
-        return;
-      }
-      const created: Goal = await response.json();
-      setGoals((items) => [
-        created,
-        ...items.filter((item) => item.id !== created.id),
+  function onSaved(updated: Goal) {
+    const action = dialog?.action;
+    if (action === "archive" || action === "restore") {
+      const [remove, add] =
+        action === "archive"
+          ? [setGoals, setArchivedGoals]
+          : [setArchivedGoals, setGoals];
+      remove((items) => items.filter((item) => item.id !== updated.id));
+      add((items) => [
+        updated,
+        ...items.filter((item) => item.id !== updated.id),
       ]);
-      setFilter("");
-      pending.current = null;
-      form.reset();
-      setNotice("Đã thêm mục tiêu.");
-    } catch {
-      setError("Chưa thể xác nhận lưu mục tiêu. Kiểm tra kết nối rồi thử lại.");
-    } finally {
-      setSaving(false);
+      setFeedback(
+        action === "archive"
+          ? "Đã lưu trữ mục tiêu."
+          : "Đã khôi phục mục tiêu.",
+      );
+    } else {
+      setGoals((items) =>
+        items.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      if (filter && updated.categoryId !== filter) setFilter("");
+      setFeedback(
+        action === "progress" ? "Đã ghi kết quả." : "Đã lưu thay đổi.",
+      );
     }
+    setDialog(null);
   }
 
-  const visible = goals.filter((goal) => !filter || goal.categoryId === filter);
+  const items = archived ? archivedGoals : goals;
+  const visible = items.filter((goal) => !filter || goal.categoryId === filter);
   return (
     <div className="board">
       <section className="collection" aria-label="Danh sách mục tiêu">
+        <div className="switcher" role="group" aria-label="Trạng thái mục tiêu">
+          {[false, true].map((stored) => (
+            <button
+              key={String(stored)}
+              aria-pressed={stored === archived}
+              onClick={() => {
+                setArchived(stored);
+                setFilter("");
+                setFeedback("");
+              }}
+            >
+              {stored ? "Đã lưu trữ" : "Đang theo dõi"}
+            </button>
+          ))}
+        </div>
+        <p role="status" className="feedback">
+          {feedback}
+        </p>
         <div className="filters" role="group" aria-label="Lọc theo nhóm">
           {[{ id: "", name: "Tất cả" }, ...categories].map((c) => (
             <button
@@ -159,8 +153,8 @@ export function GoalBoard() {
               {c.name}
               <span>
                 {c.id
-                  ? goals.filter((g) => g.categoryId === c.id).length
-                  : goals.length}
+                  ? items.filter((g) => g.categoryId === c.id).length
+                  : items.length}
               </span>
             </button>
           ))}
@@ -185,12 +179,18 @@ export function GoalBoard() {
           <div className="panel empty">
             <Image src="/summit.svg" width={310} height={160} alt="" />
             <h2>
-              {filter ? "Nhóm này chưa có mục tiêu" : "Bắt đầu từ một mục tiêu"}
+              {filter
+                ? "Nhóm này chưa có mục tiêu"
+                : archived
+                  ? "Chưa có mục tiêu lưu trữ"
+                  : "Bắt đầu từ một mục tiêu"}
             </h2>
             <p>
               {filter
                 ? "Chọn nhóm khác hoặc tạo thêm mục tiêu."
-                : "Chỉ cần một cái tên. Bạn có thể đặt thêm chỉ tiêu khi đã sẵn sàng."}
+                : archived
+                  ? "Mục tiêu đã lưu trữ sẽ xuất hiện tại đây."
+                  : "Chỉ cần một cái tên. Bạn có thể đặt thêm chỉ tiêu khi đã sẵn sàng."}
             </p>
           </div>
         ) : (
@@ -199,91 +199,39 @@ export function GoalBoard() {
               <GoalCard
                 key={g.id}
                 goal={g}
+                archived={archived}
+                open={(action) => {
+                  setDialog({ goal: g, action });
+                  setFeedback("");
+                }}
                 category={categories.find((c) => c.id === g.categoryId)}
               />
             ))}
           </ul>
         )}
       </section>
-      <form
-        className="panel editor"
-        onSubmit={submit}
-        onChange={() => {
-          setNotice("");
-          setError("");
+      <GoalForm
+        categories={categories}
+        ready={status === "ready"}
+        onSaved={(created) => {
+          setGoals((items) => [
+            created,
+            ...items.filter((item) => item.id !== created.id),
+          ]);
+          setArchived(false);
+          setFilter("");
+          setFeedback("");
         }}
-      >
-        <h2>Mục tiêu mới</h2>
-        <fieldset disabled={saving}>
-          <label>
-            Tên mục tiêu
-            <input
-              name="name"
-              placeholder="Ví dụ: IELTS 7.0"
-              required
-              maxLength={120}
-              autoComplete="off"
-            />
-          </label>
-          <label>
-            Nhóm
-            <select name="categoryId" defaultValue="">
-              <option value="">Chưa phân nhóm</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <details
-            onInvalidCapture={(event) => {
-              event.currentTarget.open = true;
-            }}
-          >
-            <summary>
-              Chỉ tiêu và thời hạn <small>Tùy chọn</small>
-            </summary>
-            <label>
-              Số buổi tháng này
-              <input
-                name="targetSessions"
-                type="number"
-                min="1"
-                max="2147483647"
-              />
-            </label>
-            <div className="pair">
-              <label>
-                Hiện tại
-                <input name="currentValue" type="number" step="any" />
-              </label>
-              <label>
-                Đích cần đạt
-                <input name="targetValue" type="number" step="any" />
-              </label>
-            </div>
-            <label>
-              Đơn vị
-              <input name="unit" maxLength={30} placeholder="điểm, km…" />
-            </label>
-            <label>
-              Hạn hoàn thành
-              <input name="deadline" type="date" max="9999-12-31" />
-            </label>
-          </details>
-          {error && <p role="alert">{error}</p>}
-          <button
-            className="primary"
-            disabled={status !== "ready"}
-            type="submit"
-          >
-            <span aria-hidden>＋</span>
-            {saving ? "Đang lưu…" : "Thêm mục tiêu"}
-          </button>
-        </fieldset>
-        <p role="status">{notice}</p>
-      </form>
+      />
+      {dialog && (
+        <GoalDialog
+          {...dialog}
+          archived={archived}
+          categories={categories}
+          onClose={() => setDialog(null)}
+          onSaved={onSaved}
+        />
+      )}
     </div>
   );
 }
